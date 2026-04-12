@@ -1,5 +1,5 @@
-import React, { useState, useRef, useCallback } from 'react';
-import { motion, useMotionValue, useSpring, useTransform } from 'framer-motion';
+import React, { useState, useRef, useEffect } from 'react';
+import { motion } from 'framer-motion';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
@@ -24,90 +24,204 @@ import dimSmall from "@assets/IMG_3278_1775995064056.jpeg";
 import dimLarge from "@assets/IMG_3277_1775995064056.jpeg";
 import dimBubble from "@assets/IMG_3274_1775995064056.jpeg";
 
-const BALLOON_DATA = [
-  { id: 0,  color: '#FFB8D0', size: 62, bx: 7,  by: 20, fd: 6.2, delay: 0.0, sd: 7.8, depth: 1.2 },
-  { id: 1,  color: '#B8EDD8', size: 46, bx: 17, by: 60, fd: 8.1, delay: 0.6, sd: 9.2, depth: 0.8 },
-  { id: 2,  color: '#FFE8A0', size: 68, bx: 78, by: 13, fd: 7.4, delay: 1.1, sd: 8.5, depth: 1.5 },
-  { id: 3,  color: '#A8D8EA', size: 52, bx: 89, by: 54, fd: 5.8, delay: 0.3, sd: 7.2, depth: 1.0 },
-  { id: 4,  color: '#D8B8F0', size: 40, bx: 11, by: 80, fd: 9.3, delay: 0.9, sd: 10.1,depth: 0.6 },
-  { id: 5,  color: '#FFB8C8', size: 56, bx: 62, by: 80, fd: 7.1, delay: 0.2, sd: 8.3, depth: 1.3 },
-  { id: 6,  color: '#A0E8C8', size: 34, bx: 45, by: 7,  fd: 8.6, delay: 1.4, sd: 9.7, depth: 0.7 },
-  { id: 7,  color: '#FFCCA0', size: 50, bx: 93, by: 30, fd: 6.3, delay: 0.7, sd: 7.4, depth: 1.1 },
-  { id: 8,  color: '#B8D8F8', size: 44, bx: 32, by: 44, fd: 9.8, delay: 1.0, sd: 10.8,depth: 0.9 },
-  { id: 9,  color: '#FFC0D8', size: 64, bx: 2,  by: 50, fd: 7.6, delay: 0.4, sd: 8.8, depth: 1.4 },
-  { id: 10, color: '#C8F0D8', size: 36, bx: 55, by: 34, fd: 8.9, delay: 1.6, sd: 9.3, depth: 0.7 },
-  { id: 11, color: '#FFE0A8', size: 54, bx: 72, by: 67, fd: 6.7, delay: 0.8, sd: 7.9, depth: 1.2 },
-  { id: 12, color: '#E0C8F8', size: 46, bx: 25, by: 13, fd: 7.9, delay: 1.3, sd: 8.6, depth: 0.9 },
-  { id: 13, color: '#FFD0B8', size: 58, bx: 50, by: 90, fd: 6.4, delay: 0.5, sd: 7.6, depth: 1.3 },
-  { id: 14, color: '#B8E8D8', size: 38, bx: 38, by: 62, fd: 8.3, delay: 1.2, sd: 9.0, depth: 0.8 },
-  { id: 15, color: '#FFB8E8', size: 43, bx: 67, by: 40, fd: 7.0, delay: 0.15,sd: 8.1, depth: 1.0 },
-  { id: 16, color: '#C0E8FF', size: 57, bx: 82, by: 82, fd: 5.5, delay: 0.95,sd: 6.8, depth: 1.6 },
-  { id: 17, color: '#F0D8F8', size: 32, bx: 20, by: 32, fd: 10.2,delay: 1.7, sd: 11.0,depth: 0.5 },
+// Shared mouse position for hero — updated by section's onMouseMove
+const heroMouse = { x: -9999, y: -9999 };
+
+// ── Balloon physics canvas ──────────────────────────────────────────────────
+
+const BALLOON_COLORS = [
+  '#FF6B6B', '#FF8E72', '#FFD166', '#06D6A0', '#4CC9F0',
+  '#F72585', '#B5179E', '#7209B7', '#3A86FF', '#FB5607',
+  '#FF006E', '#8338EC', '#FFBE0B', '#02C39A', '#E63946',
+  '#F4A261', '#A8DADC', '#FF99C8', '#C77DFF', '#90E0EF',
 ];
 
-function FloatingBalloon({
-  color, size, bx, by, fd, delay, sd, depth, layerX, layerY,
-}: {
-  color: string; size: number; bx: number; by: number;
-  fd: number; delay: number; sd: number; depth: number;
-  layerX: ReturnType<typeof useSpring>; layerY: ReturnType<typeof useSpring>;
-}) {
-  const floatAmt = size * 0.45;
-  const swayAmt  = size * 0.32;
-  const px = useTransform(layerX, v => v * depth * -1);
-  const py = useTransform(layerY, v => v * depth * -1);
+interface BalloonPhysics {
+  x: number; y: number; vx: number; vy: number;
+  r: number; color: string;
+  phase: number; phaseSpeed: number;
+}
+
+function hexRgb(hex: string) {
+  const n = parseInt(hex.slice(1), 16);
+  return [(n >> 16) & 255, (n >> 8) & 255, n & 255] as [number,number,number];
+}
+function lighter(hex: string, t: number) {
+  const [r,g,b] = hexRgb(hex);
+  return `rgb(${r+(255-r)*t|0},${g+(255-g)*t|0},${b+(255-b)*t|0})`;
+}
+function darker(hex: string, t: number) {
+  const [r,g,b] = hexRgb(hex);
+  return `rgb(${r*(1-t)|0},${g*(1-t)|0},${b*(1-t)|0})`;
+}
+
+function drawOneBalloon(ctx: CanvasRenderingContext2D, b: BalloonPhysics, t: number) {
+  const wobble = Math.sin(t * b.phaseSpeed + b.phase) * 0.055;
+  const rx = b.r * (1 + wobble);
+  const ry = b.r * 1.22 * (1 - wobble * 0.4);
+
+  ctx.save();
+  ctx.translate(b.x, b.y);
+
+  // drop shadow
+  ctx.shadowColor = 'rgba(0,0,0,0.22)';
+  ctx.shadowBlur = 14;
+  ctx.shadowOffsetX = 4;
+  ctx.shadowOffsetY = 6;
+
+  // main body gradient (radial, off-centre for 3-D sphere look)
+  const grad = ctx.createRadialGradient(-rx * 0.28, -ry * 0.32, rx * 0.05, rx * 0.1, ry * 0.1, rx * 1.35);
+  grad.addColorStop(0, lighter(b.color, 0.48));
+  grad.addColorStop(0.45, b.color);
+  grad.addColorStop(1,   darker(b.color, 0.28));
+
+  ctx.beginPath();
+  ctx.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2);
+  ctx.fillStyle = grad;
+  ctx.fill();
+
+  ctx.shadowColor = 'transparent';
+
+  // specular highlight
+  const hi = ctx.createRadialGradient(-rx*0.28, -ry*0.35, 0, -rx*0.18, -ry*0.22, rx*0.45);
+  hi.addColorStop(0, 'rgba(255,255,255,0.72)');
+  hi.addColorStop(0.6, 'rgba(255,255,255,0.18)');
+  hi.addColorStop(1, 'rgba(255,255,255,0)');
+  ctx.beginPath();
+  ctx.ellipse(-rx*0.18, -ry*0.22, rx*0.36, ry*0.26, -0.25, 0, Math.PI * 2);
+  ctx.fillStyle = hi;
+  ctx.fill();
+
+  // secondary rim light (bottom-right edge)
+  const rim = ctx.createRadialGradient(rx*0.55, ry*0.55, 0, rx*0.4, ry*0.4, rx*0.7);
+  rim.addColorStop(0, 'rgba(255,255,255,0.18)');
+  rim.addColorStop(1, 'rgba(255,255,255,0)');
+  ctx.beginPath();
+  ctx.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2);
+  ctx.fillStyle = rim;
+  ctx.fill();
+
+  // knot
+  ctx.beginPath();
+  ctx.ellipse(0, ry + 5, 5, 7, 0, 0, Math.PI * 2);
+  ctx.fillStyle = darker(b.color, 0.3);
+  ctx.fill();
+
+  // string (bezier, sways with wobble)
+  const strLen = b.r * 2.0;
+  const sway = Math.sin(t * b.phaseSpeed * 0.6 + b.phase + 1) * 9;
+  ctx.beginPath();
+  ctx.moveTo(0, ry + 10);
+  ctx.bezierCurveTo(sway, ry + strLen * 0.38, -sway, ry + strLen * 0.7, sway * 0.4, ry + strLen);
+  ctx.strokeStyle = darker(b.color, 0.15) + 'bb';
+  ctx.lineWidth = 1.6;
+  ctx.stroke();
+
+  ctx.restore();
+}
+
+function BouncingBalloons() {
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const balloons  = useRef<BalloonPhysics[]>([]);
+  const dims      = useRef({ w: 1, h: 1 });
+  const raf       = useRef(0);
+
+  useEffect(() => {
+    const canvas = canvasRef.current!;
+    const ctx    = canvas.getContext('2d')!;
+
+    function resize() {
+      const w = canvas.parentElement?.clientWidth  ?? window.innerWidth;
+      const h = canvas.parentElement?.clientHeight ?? window.innerHeight;
+      canvas.width  = w;
+      canvas.height = h;
+      dims.current  = { w, h };
+    }
+    resize();
+    window.addEventListener('resize', resize);
+
+    // Spawn balloons spread across the canvas
+    const NUM = 32;
+    balloons.current = Array.from({ length: NUM }, (_, i) => {
+      const r   = 24 + Math.random() * 28;
+      const spd = 1.4 + Math.random() * 1.8;
+      const ang = Math.random() * Math.PI * 2;
+      return {
+        x: r + Math.random() * (dims.current.w - r * 2),
+        y: r + Math.random() * (dims.current.h - r * 2),
+        vx: Math.cos(ang) * spd,
+        vy: Math.sin(ang) * spd,
+        r,
+        color: BALLOON_COLORS[i % BALLOON_COLORS.length],
+        phase: Math.random() * Math.PI * 2,
+        phaseSpeed: 0.025 + Math.random() * 0.02,
+      };
+    });
+
+    let t = 0;
+    function tick() {
+      const { w, h } = dims.current;
+      ctx.clearRect(0, 0, w, h);
+      t++;
+
+      const BUOY  = -0.025;  // gentle upward nudge
+      const DRAG  = 0.9985;
+      const MR    = 130;     // mouse repulsion radius
+      const MF    = 4.5;     // mouse force
+      const MAX_V = 5.5;
+
+      for (const b of balloons.current) {
+        // mouse repulsion (heroMouse updated by hero section's onMouseMove)
+        const dx   = b.x - heroMouse.x;
+        const dy   = b.y - heroMouse.y;
+        const dist = Math.hypot(dx, dy);
+        if (dist < MR && dist > 0.5) {
+          const f = ((MR - dist) / MR) * MF;
+          b.vx += (dx / dist) * f;
+          b.vy += (dy / dist) * f;
+        }
+
+        // forces
+        b.vy += BUOY;
+        b.vx *= DRAG;
+        b.vy *= DRAG;
+
+        // clamp speed
+        const spd = Math.hypot(b.vx, b.vy);
+        if (spd > MAX_V) { b.vx = b.vx / spd * MAX_V; b.vy = b.vy / spd * MAX_V; }
+        // enforce minimum speed so they never stop
+        if (spd < 0.6 && spd > 0) { b.vx = b.vx / spd * 0.6; b.vy = b.vy / spd * 0.6; }
+
+        // move
+        b.x += b.vx;
+        b.y += b.vy;
+
+        // wall bounce (account for string dangling below)
+        const top    = b.r * 1.22;
+        const bottom = b.r * 1.22 + b.r * 2.0 + 10;
+        if (b.x - b.r < 0)     { b.x = b.r;     b.vx =  Math.abs(b.vx) * 0.82; }
+        if (b.x + b.r > w)     { b.x = w - b.r;  b.vx = -Math.abs(b.vx) * 0.82; }
+        if (b.y - top < 0)     { b.y = top;       b.vy =  Math.abs(b.vy) * 0.82; }
+        if (b.y + bottom > h)  { b.y = h - bottom; b.vy = -Math.abs(b.vy) * 0.82; }
+
+        drawOneBalloon(ctx, b, t);
+      }
+      raf.current = requestAnimationFrame(tick);
+    }
+    raf.current = requestAnimationFrame(tick);
+
+    return () => {
+      cancelAnimationFrame(raf.current);
+      window.removeEventListener('resize', resize);
+    };
+  }, []);
 
   return (
-    <motion.div
-      className="absolute pointer-events-none"
-      style={{ left: `${bx}%`, top: `${by}%`, x: px, y: py }}
-    >
-      <motion.div
-        animate={{
-          y:      [0, -floatAmt, floatAmt * 0.3, -floatAmt * 0.5, 0],
-          x:      [0, swayAmt * 0.6, -swayAmt * 0.4, swayAmt * 0.8, 0],
-          rotate: [0, 4, -2, 5, 0],
-        }}
-        transition={{ duration: fd, delay, repeat: Infinity, ease: 'easeInOut' }}
-      >
-        {/* Balloon body */}
-        <div
-          style={{
-            width: size,
-            height: size * 1.18,
-            backgroundColor: color,
-            borderRadius: '50% 50% 50% 50% / 58% 58% 42% 42%',
-            opacity: 0.80,
-            boxShadow: [
-              `inset ${size*0.14}px ${size*0.08}px ${size*0.18}px rgba(255,255,255,0.65)`,
-              `inset -${size*0.08}px -${size*0.06}px ${size*0.14}px rgba(0,0,0,0.06)`,
-              `0 ${size*0.05}px ${size*0.2}px rgba(0,0,0,0.07)`,
-            ].join(', '),
-          }}
-        />
-        {/* Knot */}
-        <div style={{
-          width: 8, height: 8,
-          backgroundColor: color,
-          borderRadius: '50%',
-          margin: '0 auto',
-          opacity: 0.7,
-        }} />
-        {/* String */}
-        <motion.div
-          animate={{ scaleX: [1, 1.04, 0.97, 1.03, 1] }}
-          transition={{ duration: sd, delay, repeat: Infinity, ease: 'easeInOut' }}
-          style={{
-            width: 1.5,
-            height: size * 0.65,
-            background: `linear-gradient(to bottom, ${color}90, ${color}40)`,
-            margin: '0 auto',
-            borderRadius: 1,
-            transformOrigin: 'top',
-          }}
-        />
-      </motion.div>
-    </motion.div>
+    <canvas
+      ref={canvasRef}
+      className="absolute inset-0 w-full h-full"
+      style={{ pointerEvents: 'none' }}
+    />
   );
 }
 
@@ -124,20 +238,6 @@ const formSchema = z.object({
 
 export default function Home() {
   const [isSubmitted, setIsSubmitted] = useState(false);
-
-  // Balloon mouse-parallax tracking
-  const heroRef = useRef<HTMLElement>(null);
-  const rawMouseX = useMotionValue(0);
-  const rawMouseY = useMotionValue(0);
-  const layerX = useSpring(rawMouseX, { stiffness: 35, damping: 22 });
-  const layerY = useSpring(rawMouseY, { stiffness: 35, damping: 22 });
-
-  const handleMouseMove = useCallback((e: React.MouseEvent<HTMLElement>) => {
-    if (!heroRef.current) return;
-    const rect = heroRef.current.getBoundingClientRect();
-    rawMouseX.set((e.clientX - rect.left - rect.width / 2) * 0.06);
-    rawMouseY.set((e.clientY - rect.top - rect.height / 2) * 0.04);
-  }, [rawMouseX, rawMouseY]);
 
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
@@ -164,18 +264,26 @@ export default function Home() {
     <div className="min-h-[100dvh] flex flex-col bg-background">
       {/* Hero Section */}
       <section
-        ref={heroRef}
-        onMouseMove={handleMouseMove}
         className="relative min-h-screen flex flex-col items-center justify-center overflow-hidden px-4 py-20 text-center"
+        style={{
+          background: 'radial-gradient(ellipse at 55% 42%, #6abf5e 0%, #43a047 38%, #2e7d32 72%, #1b5e20 100%)',
+        }}
+        onMouseMove={e => {
+          const r = e.currentTarget.getBoundingClientRect();
+          heroMouse.x = e.clientX - r.left;
+          heroMouse.y = e.clientY - r.top;
+        }}
+        onMouseLeave={() => { heroMouse.x = -9999; heroMouse.y = -9999; }}
       >
-        {/* Soft gradient overlay */}
-        <div className="absolute inset-0 w-full h-full bg-gradient-to-b from-[#89C4D8]/15 to-[#F9C6D5]/12 pointer-events-none" />
+        {/* Subtle vignette overlay */}
+        <div
+          className="absolute inset-0 pointer-events-none"
+          style={{ background: 'radial-gradient(ellipse at 50% 45%, transparent 40%, rgba(0,0,0,0.28) 100%)' }}
+        />
 
-        {/* Interactive balloon layer */}
-        <div className="absolute inset-0 overflow-hidden pointer-events-none">
-          {BALLOON_DATA.map(b => (
-            <FloatingBalloon key={b.id} {...b} layerX={layerX} layerY={layerY} />
-          ))}
+        {/* Physics balloon canvas — sits above background, below content */}
+        <div className="absolute inset-0 overflow-hidden" style={{ pointerEvents: 'none' }}>
+          <BouncingBalloons />
         </div>
 
         <motion.div
@@ -184,19 +292,29 @@ export default function Home() {
           transition={{ duration: 0.8 }}
           className="relative z-10 flex flex-col items-center max-w-4xl mx-auto"
         >
-          <div className="mb-8 rounded-3xl p-5 md:p-7 shadow-lg" style={{ backgroundColor: '#89C4D8' }}>
+          <div className="mb-8 rounded-3xl p-5 md:p-7 shadow-2xl" style={{ backgroundColor: '#89C4D8' }}>
             <img src={logoImg} alt="Bubba Bounce Logo" className="w-48 md:w-64 drop-shadow-sm" />
           </div>
-          <h1 className="text-4xl md:text-6xl lg:text-7xl font-bold text-foreground mb-6 leading-tight">
-            Make their special day <span className="text-primary italic">truly magical.</span>
-          </h1>
-          <p className="text-lg md:text-2xl text-muted-foreground mb-10 max-w-2xl font-sans">
-            Premium bouncy castles and stunning clear balloon bubble houses for unforgettable celebrations.
-          </p>
+
+          {/* Text card with frosted backdrop for readability */}
+          <div
+            className="rounded-3xl px-8 py-6 mb-8"
+            style={{ background: 'rgba(0,0,0,0.30)', backdropFilter: 'blur(6px)' }}
+          >
+            <h1 className="text-4xl md:text-6xl lg:text-7xl font-bold text-white mb-4 leading-tight drop-shadow-lg">
+              Make their special day{' '}
+              <span className="italic" style={{ color: '#FFD166' }}>truly magical.</span>
+            </h1>
+            <p className="text-lg md:text-2xl mb-0 max-w-2xl font-sans" style={{ color: 'rgba(255,255,255,0.88)' }}>
+              Premium bouncy castles and stunning clear balloon bubble houses for unforgettable celebrations.
+            </p>
+          </div>
+
           <Button 
             onClick={scrollToForm}
             size="lg" 
-            className="text-lg px-8 py-6 rounded-full shadow-lg hover:shadow-xl hover:-translate-y-1 transition-all duration-300"
+            className="text-lg px-10 py-6 rounded-full shadow-xl hover:shadow-2xl hover:-translate-y-1 transition-all duration-300 font-bold"
+            style={{ backgroundColor: '#FFD166', color: '#1b5e20', border: 'none' }}
           >
             Get a Quote
           </Button>
