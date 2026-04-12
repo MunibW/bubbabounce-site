@@ -60,10 +60,10 @@ export default function Home() {
   };
 
   return (
-    <div className="min-h-[100dvh] flex flex-col bg-[#FFFAF9]">
+    <div className="min-h-[100dvh] flex flex-col bg-background">
       {/* Hero Section */}
       <section className="relative min-h-screen flex flex-col items-center justify-center overflow-hidden px-4 py-20 text-center">
-        <div className="absolute inset-0 w-full h-full bg-gradient-to-b from-[#FFE5EC]/30 to-transparent pointer-events-none" />
+        <div className="absolute inset-0 w-full h-full bg-gradient-to-b from-[#89C4D8]/20 to-[#F9C6D5]/15 pointer-events-none" />
         
         {/* Floating background elements */}
         <motion.div 
@@ -83,7 +83,9 @@ export default function Home() {
           transition={{ duration: 0.8 }}
           className="relative z-10 flex flex-col items-center max-w-4xl mx-auto"
         >
-          <img src={logoImg} alt="Bubba Bounce Logo" className="w-64 md:w-80 mb-8 drop-shadow-sm" />
+          <div className="mb-8 rounded-3xl p-5 md:p-7 shadow-lg" style={{ backgroundColor: '#89C4D8' }}>
+            <img src={logoImg} alt="Bubba Bounce Logo" className="w-48 md:w-64 drop-shadow-sm" />
+          </div>
           <h1 className="text-4xl md:text-6xl lg:text-7xl font-bold text-foreground mb-6 leading-tight">
             Make their special day <span className="text-primary italic">truly magical.</span>
           </h1>
@@ -101,7 +103,7 @@ export default function Home() {
       </section>
 
       {/* About Section */}
-      <section className="py-24 px-4 bg-white relative z-20 rounded-[3rem] -mt-8 shadow-sm mx-2 md:mx-6">
+      <section className="py-24 px-4 relative z-20 rounded-[3rem] -mt-8 shadow-sm mx-2 md:mx-6" style={{ backgroundColor: '#FDE8EF' }}>
         <div className="max-w-4xl mx-auto text-center">
           <motion.div
             initial={{ opacity: 0, y: 20 }}
@@ -123,7 +125,7 @@ export default function Home() {
       </section>
 
       {/* Gallery Section */}
-      <section className="py-24 px-4 bg-[#FFFAF9]">
+      <section className="py-24 px-4 bg-background">
         <div className="max-w-6xl mx-auto">
           <motion.h2 
             initial={{ opacity: 0 }}
@@ -158,7 +160,7 @@ export default function Home() {
       </section>
 
       {/* Products Section */}
-      <section className="py-24 px-4 bg-white">
+      <section className="py-24 px-4" style={{ backgroundColor: '#DDF3EB' }}>
         <div className="max-w-6xl mx-auto">
           <motion.div
             initial={{ opacity: 0, y: 20 }}
@@ -197,7 +199,7 @@ export default function Home() {
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true }}
                 transition={{ delay: i * 0.1 }}
-                className="bg-muted/30 rounded-3xl p-6 hover:bg-muted/50 transition-colors"
+                className="bg-white rounded-3xl p-6 hover:bg-white/80 transition-colors shadow-sm"
               >
                 <div className="aspect-square rounded-2xl overflow-hidden mb-6 bg-white shadow-sm">
                   <img src={product.img} alt={product.title} className="w-full h-full object-cover" />
@@ -214,7 +216,7 @@ export default function Home() {
       </section>
 
       {/* Packages Section */}
-      <section className="py-24 px-4 bg-gradient-to-b from-white to-[#FFFAF9]">
+      <section className="py-24 px-4 bg-background">
         <div className="max-w-6xl mx-auto">
           <motion.div
             initial={{ opacity: 0, y: 20 }}
@@ -232,22 +234,22 @@ export default function Home() {
             {[
               {
                 name: "Basic",
-                color: "bg-[#FFE5EC]",
-                textColor: "text-[#D65D7A]",
+                color: "bg-[#FDE8EF]",
+                textColor: "text-[#C45878]",
                 items: ["All Day Coverage", "Balloon House", "Interior Balloons", "Pickup + Drop Off"],
                 note: "Delivery & Garland not included"
               },
               {
                 name: "Standard",
-                color: "bg-[#E5F6EE]",
-                textColor: "text-[#4A8B6A]",
+                color: "bg-[#DDF3EB]",
+                textColor: "text-[#3A8060]",
                 items: ["All Day Coverage", "Balloon House", "Interior Balloons", "Jumping Castle", "Pickup + Drop Off"],
                 note: "Delivery & Garland not included"
               },
               {
                 name: "Premium",
-                color: "bg-[#FFF4E5]",
-                textColor: "text-[#B8860B]",
+                color: "bg-[#FFF4CC]",
+                textColor: "text-[#A07820]",
                 items: ["All Day Coverage", "Balloon House", "Interior Balloons", "Large Jumpy Castle", "Custom Text on Castle", "No Delivery Fee"],
                 note: "Garland not included"
               }
@@ -277,7 +279,7 @@ export default function Home() {
       </section>
 
       {/* Why Choose Us */}
-      <section className="py-24 px-4 bg-white">
+      <section className="py-24 px-4" style={{ backgroundColor: '#FFF4CC' }}>
         <div className="max-w-6xl mx-auto">
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
             {[
@@ -306,7 +308,7 @@ export default function Home() {
       </section>
 
       {/* Quote Form Section */}
-      <section id="quote" className="py-24 px-4 bg-[#FFFAF9]">
+      <section id="quote" className="py-24 px-4 bg-background">
         <div className="max-w-3xl mx-auto">
           <div className="bg-white rounded-[3rem] p-8 md:p-12 shadow-xl shadow-primary/5">
             <div className="text-center mb-10">
@@ -509,18 +511,18 @@ export default function Home() {
       </section>
 
       {/* Footer */}
-      <footer className="bg-white py-16 px-4 border-t border-muted">
+      <footer className="py-16 px-4 border-t border-border" style={{ backgroundColor: '#89C4D8' }}>
         <div className="max-w-6xl mx-auto flex flex-col md:flex-row items-center justify-between gap-8">
           <div className="flex flex-col items-center md:items-start gap-4">
-            <img src={logoImg} alt="Bubba Bounce" className="w-32 grayscale contrast-200 opacity-60 hover:grayscale-0 hover:opacity-100 transition-all duration-300" />
-            <p className="text-muted-foreground font-serif">Making childhood magical.</p>
+            <img src={logoImg} alt="Bubba Bounce" className="w-32 drop-shadow-sm" />
+            <p className="text-white/80 font-serif font-semibold">Making childhood magical.</p>
           </div>
-          <div className="flex gap-6 text-muted-foreground">
-            <a href="#" className="hover:text-primary transition-colors">Instagram</a>
-            <a href="#" className="hover:text-primary transition-colors">Email Us</a>
-            <a href="#" className="hover:text-primary transition-colors">Call Us</a>
+          <div className="flex gap-6 text-white/80 font-medium">
+            <a href="#" className="hover:text-white transition-colors">Instagram</a>
+            <a href="#" className="hover:text-white transition-colors">Email Us</a>
+            <a href="#" className="hover:text-white transition-colors">Call Us</a>
           </div>
-          <div className="text-sm text-muted-foreground/60 text-center md:text-right">
+          <div className="text-sm text-white/60 text-center md:text-right">
             &copy; {new Date().getFullYear()} Bubba Bounce.<br/>All rights reserved.
           </div>
         </div>
