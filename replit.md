@@ -16,6 +16,23 @@ pnpm workspace monorepo using TypeScript. Each package manages its own dependenc
 - **API codegen**: Orval (from OpenAPI spec)
 - **Build**: esbuild (CJS bundle)
 
+## Artifacts
+
+### Bubba Bounce (`artifacts/bubba-bounce`)
+- **Type**: react-vite (frontend-only, no backend)
+- **Preview path**: `/`
+- **Description**: Full landing page for Bubba Bounce bouncy castle rental business
+- **Features**:
+  - Hero section with Bubba elephant logo (transparent PNG)
+  - Gallery with 4 real event photos
+  - 3 inflatable products with real dimensions
+  - 3 packages (Basic, Standard, Premium) — no pricing shown
+  - Inquiry/quote form (number of kids, location, date, hours, name, email, phone, requests)
+  - Why Choose Us section
+  - Footer
+- **Key files**: `src/pages/Home.tsx`, `src/index.css`, `src/App.tsx`
+- **Assets**: All real photos and logo in `attached_assets/`; transparent logo at `attached_assets/bubba_logo_transparent.png`
+
 ## Key Commands
 
 - `pnpm run typecheck` — full typecheck across all packages

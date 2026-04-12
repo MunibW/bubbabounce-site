@@ -1,0 +1,31 @@
+kind = "web"
+previewPath = "/"
+title = "Bubba Bounce"
+version = "1.0.0"
+id = "artifacts/bubba-bounce"
+router = "path"
+
+[[integratedSkills]]
+name = "react-vite"
+version = "1.0.0"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 24236
+
+[services.development]
+run = "pnpm --filter @workspace/bubba-bounce run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/bubba-bounce", "run", "build" ]
+publicDir = "artifacts/bubba-bounce/dist/public"
+serve = "static"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "24236"
+BASE_PATH = "/"
