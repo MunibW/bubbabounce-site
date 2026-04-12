@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { motion } from 'framer-motion';
+import React, { useState, useRef, useCallback } from 'react';
+import { motion, useMotionValue, useSpring, useTransform } from 'framer-motion';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
@@ -24,6 +24,93 @@ import dimSmall from "@assets/IMG_3278_1775995064056.jpeg";
 import dimLarge from "@assets/IMG_3277_1775995064056.jpeg";
 import dimBubble from "@assets/IMG_3274_1775995064056.jpeg";
 
+const BALLOON_DATA = [
+  { id: 0,  color: '#FFB8D0', size: 62, bx: 7,  by: 20, fd: 6.2, delay: 0.0, sd: 7.8, depth: 1.2 },
+  { id: 1,  color: '#B8EDD8', size: 46, bx: 17, by: 60, fd: 8.1, delay: 0.6, sd: 9.2, depth: 0.8 },
+  { id: 2,  color: '#FFE8A0', size: 68, bx: 78, by: 13, fd: 7.4, delay: 1.1, sd: 8.5, depth: 1.5 },
+  { id: 3,  color: '#A8D8EA', size: 52, bx: 89, by: 54, fd: 5.8, delay: 0.3, sd: 7.2, depth: 1.0 },
+  { id: 4,  color: '#D8B8F0', size: 40, bx: 11, by: 80, fd: 9.3, delay: 0.9, sd: 10.1,depth: 0.6 },
+  { id: 5,  color: '#FFB8C8', size: 56, bx: 62, by: 80, fd: 7.1, delay: 0.2, sd: 8.3, depth: 1.3 },
+  { id: 6,  color: '#A0E8C8', size: 34, bx: 45, by: 7,  fd: 8.6, delay: 1.4, sd: 9.7, depth: 0.7 },
+  { id: 7,  color: '#FFCCA0', size: 50, bx: 93, by: 30, fd: 6.3, delay: 0.7, sd: 7.4, depth: 1.1 },
+  { id: 8,  color: '#B8D8F8', size: 44, bx: 32, by: 44, fd: 9.8, delay: 1.0, sd: 10.8,depth: 0.9 },
+  { id: 9,  color: '#FFC0D8', size: 64, bx: 2,  by: 50, fd: 7.6, delay: 0.4, sd: 8.8, depth: 1.4 },
+  { id: 10, color: '#C8F0D8', size: 36, bx: 55, by: 34, fd: 8.9, delay: 1.6, sd: 9.3, depth: 0.7 },
+  { id: 11, color: '#FFE0A8', size: 54, bx: 72, by: 67, fd: 6.7, delay: 0.8, sd: 7.9, depth: 1.2 },
+  { id: 12, color: '#E0C8F8', size: 46, bx: 25, by: 13, fd: 7.9, delay: 1.3, sd: 8.6, depth: 0.9 },
+  { id: 13, color: '#FFD0B8', size: 58, bx: 50, by: 90, fd: 6.4, delay: 0.5, sd: 7.6, depth: 1.3 },
+  { id: 14, color: '#B8E8D8', size: 38, bx: 38, by: 62, fd: 8.3, delay: 1.2, sd: 9.0, depth: 0.8 },
+  { id: 15, color: '#FFB8E8', size: 43, bx: 67, by: 40, fd: 7.0, delay: 0.15,sd: 8.1, depth: 1.0 },
+  { id: 16, color: '#C0E8FF', size: 57, bx: 82, by: 82, fd: 5.5, delay: 0.95,sd: 6.8, depth: 1.6 },
+  { id: 17, color: '#F0D8F8', size: 32, bx: 20, by: 32, fd: 10.2,delay: 1.7, sd: 11.0,depth: 0.5 },
+];
+
+function FloatingBalloon({
+  color, size, bx, by, fd, delay, sd, depth, layerX, layerY,
+}: {
+  color: string; size: number; bx: number; by: number;
+  fd: number; delay: number; sd: number; depth: number;
+  layerX: ReturnType<typeof useSpring>; layerY: ReturnType<typeof useSpring>;
+}) {
+  const floatAmt = size * 0.45;
+  const swayAmt  = size * 0.32;
+  const px = useTransform(layerX, v => v * depth * -1);
+  const py = useTransform(layerY, v => v * depth * -1);
+
+  return (
+    <motion.div
+      className="absolute pointer-events-none"
+      style={{ left: `${bx}%`, top: `${by}%`, x: px, y: py }}
+    >
+      <motion.div
+        animate={{
+          y:      [0, -floatAmt, floatAmt * 0.3, -floatAmt * 0.5, 0],
+          x:      [0, swayAmt * 0.6, -swayAmt * 0.4, swayAmt * 0.8, 0],
+          rotate: [0, 4, -2, 5, 0],
+        }}
+        transition={{ duration: fd, delay, repeat: Infinity, ease: 'easeInOut' }}
+      >
+        {/* Balloon body */}
+        <div
+          style={{
+            width: size,
+            height: size * 1.18,
+            backgroundColor: color,
+            borderRadius: '50% 50% 50% 50% / 58% 58% 42% 42%',
+            opacity: 0.80,
+            boxShadow: [
+              `inset ${size*0.14}px ${size*0.08}px ${size*0.18}px rgba(255,255,255,0.65)`,
+              `inset -${size*0.08}px -${size*0.06}px ${size*0.14}px rgba(0,0,0,0.06)`,
+              `0 ${size*0.05}px ${size*0.2}px rgba(0,0,0,0.07)`,
+            ].join(', '),
+          }}
+        />
+        {/* Knot */}
+        <div style={{
+          width: 8, height: 8,
+          backgroundColor: color,
+          borderRadius: '50%',
+          margin: '0 auto',
+          opacity: 0.7,
+        }} />
+        {/* String */}
+        <motion.div
+          animate={{ scaleX: [1, 1.04, 0.97, 1.03, 1] }}
+          transition={{ duration: sd, delay, repeat: Infinity, ease: 'easeInOut' }}
+          style={{
+            width: 1.5,
+            height: size * 0.65,
+            background: `linear-gradient(to bottom, ${color}90, ${color}40)`,
+            margin: '0 auto',
+            borderRadius: 1,
+            transformOrigin: 'top',
+          }}
+        />
+      </motion.div>
+    </motion.div>
+  );
+}
+
 const formSchema = z.object({
   kids: z.coerce.number().min(1, "Please enter number of kids"),
   location: z.string().min(2, "Location is required"),
@@ -37,6 +124,20 @@ const formSchema = z.object({
 
 export default function Home() {
   const [isSubmitted, setIsSubmitted] = useState(false);
+
+  // Balloon mouse-parallax tracking
+  const heroRef = useRef<HTMLElement>(null);
+  const rawMouseX = useMotionValue(0);
+  const rawMouseY = useMotionValue(0);
+  const layerX = useSpring(rawMouseX, { stiffness: 35, damping: 22 });
+  const layerY = useSpring(rawMouseY, { stiffness: 35, damping: 22 });
+
+  const handleMouseMove = useCallback((e: React.MouseEvent<HTMLElement>) => {
+    if (!heroRef.current) return;
+    const rect = heroRef.current.getBoundingClientRect();
+    rawMouseX.set((e.clientX - rect.left - rect.width / 2) * 0.06);
+    rawMouseY.set((e.clientY - rect.top - rect.height / 2) * 0.04);
+  }, [rawMouseX, rawMouseY]);
 
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
@@ -62,20 +163,20 @@ export default function Home() {
   return (
     <div className="min-h-[100dvh] flex flex-col bg-background">
       {/* Hero Section */}
-      <section className="relative min-h-screen flex flex-col items-center justify-center overflow-hidden px-4 py-20 text-center">
-        <div className="absolute inset-0 w-full h-full bg-gradient-to-b from-[#89C4D8]/20 to-[#F9C6D5]/15 pointer-events-none" />
-        
-        {/* Floating background elements */}
-        <motion.div 
-          animate={{ y: [0, -20, 0], rotate: [0, 5, -5, 0] }} 
-          transition={{ duration: 6, repeat: Infinity, ease: "easeInOut" }}
-          className="absolute top-1/4 left-[10%] w-32 h-32 bg-primary/10 rounded-full blur-3xl pointer-events-none"
-        />
-        <motion.div 
-          animate={{ y: [0, 30, 0], rotate: [0, -5, 5, 0] }} 
-          transition={{ duration: 8, repeat: Infinity, ease: "easeInOut" }}
-          className="absolute bottom-1/4 right-[10%] w-48 h-48 bg-secondary/20 rounded-full blur-3xl pointer-events-none"
-        />
+      <section
+        ref={heroRef}
+        onMouseMove={handleMouseMove}
+        className="relative min-h-screen flex flex-col items-center justify-center overflow-hidden px-4 py-20 text-center"
+      >
+        {/* Soft gradient overlay */}
+        <div className="absolute inset-0 w-full h-full bg-gradient-to-b from-[#89C4D8]/15 to-[#F9C6D5]/12 pointer-events-none" />
+
+        {/* Interactive balloon layer */}
+        <div className="absolute inset-0 overflow-hidden pointer-events-none">
+          {BALLOON_DATA.map(b => (
+            <FloatingBalloon key={b.id} {...b} layerX={layerX} layerY={layerY} />
+          ))}
+        </div>
 
         <motion.div
           initial={{ opacity: 0, y: 30 }}
