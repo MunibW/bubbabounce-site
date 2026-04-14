@@ -112,6 +112,8 @@ const formSchema = z.object({
 
 export default function Home() {
   const [isSubmitted, setIsSubmitted] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
 
   const heroRef   = useRef<HTMLElement>(null);
   const rawMouseX = useMotionValue(0);
@@ -139,8 +141,25 @@ export default function Home() {
     },
   });
 
-  function onSubmit(values: z.infer<typeof formSchema>) {
-    setIsSubmitted(true);
+  async function onSubmit(values: z.infer<typeof formSchema>) {
+    setIsSubmitting(true);
+    setSubmitError(null);
+    try {
+      const res = await fetch('/api/inquiry', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          ...values,
+          date: values.date.toISOString(),
+        }),
+      });
+      if (!res.ok) throw new Error('Server error');
+      setIsSubmitted(true);
+    } catch {
+      setSubmitError('Something went wrong. Please try again or email us directly at bubbabounceinflatables@gmail.com');
+    } finally {
+      setIsSubmitting(false);
+    }
   }
 
   const scrollToForm = () => {
@@ -409,16 +428,19 @@ export default function Home() {
                 animate={{ opacity: 1, scale: 1 }}
                 className="text-center py-16"
               >
-                <div className="w-20 h-20 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-6 text-green-500">
-                  <CheckCircle2 className="w-10 h-10" />
+                <div className="w-24 h-24 rounded-full flex items-center justify-center mx-auto mb-6" style={{ backgroundColor: '#D4F4E2' }}>
+                  <CheckCircle2 className="w-12 h-12" style={{ color: '#2e7d52' }} />
                 </div>
-                <h3 className="text-3xl font-bold mb-4">Thank you!</h3>
-                <p className="text-xl text-muted-foreground">
-                  We've received your inquiry and will be in touch shortly to make the magic happen.
+                <h3 className="text-3xl font-bold mb-3">Request sent!</h3>
+                <p className="text-xl text-muted-foreground mb-2">
+                  Thanks for reaching out — we've received your inquiry.
+                </p>
+                <p className="text-lg font-semibold" style={{ color: '#89C4D8' }}>
+                  You'll hear back from us within 24 hours. 🎉
                 </p>
                 <Button 
                   className="mt-8 rounded-full"
-                  onClick={() => setIsSubmitted(false)}
+                  onClick={() => { setIsSubmitted(false); setSubmitError(null); }}
                   variant="outline"
                 >
                   Send another inquiry
@@ -587,8 +609,17 @@ export default function Home() {
                     )}
                   />
 
-                  <Button type="submit" className="w-full h-14 text-lg rounded-xl mt-4" size="lg">
-                    Submit Request
+                  {submitError && (
+                    <p className="text-sm text-red-500 text-center mt-2">{submitError}</p>
+                  )}
+
+                  <Button
+                    type="submit"
+                    className="w-full h-14 text-lg rounded-xl mt-4"
+                    size="lg"
+                    disabled={isSubmitting}
+                  >
+                    {isSubmitting ? 'Sending…' : 'Submit Request'}
                   </Button>
                 </form>
               </Form>
