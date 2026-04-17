@@ -1,9 +1,19 @@
 import { Router, type IRouter } from 'express';
-import { getResendClient } from '../lib/resend';
+import nodemailer from 'nodemailer';
+import { logger } from '../lib/logger';
 
 const router: IRouter = Router();
 
 const BUSINESS_EMAIL = 'bubbabounceinflatables@gmail.com';
+
+function getTransporter() {
+  const appPassword = process.env.GMAIL_APP_PASSWORD;
+  if (!appPassword) throw new Error('GMAIL_APP_PASSWORD env var is not set');
+  return nodemailer.createTransport({
+    service: 'gmail',
+    auth: { user: BUSINESS_EMAIL, pass: appPassword },
+  });
+}
 
 router.post('/inquiry', async (req, res) => {
   const { kids, location, date, hours, name, email, phone, requests } = req.body as {
@@ -23,11 +33,12 @@ router.post('/inquiry', async (req, res) => {
   }
 
   try {
-    const resend = await getResendClient();
+    const transporter = getTransporter();
 
-    await resend.emails.send({
-      from: 'Bubba Bounce <onboarding@resend.dev>',
-      to: [BUSINESS_EMAIL],
+    await transporter.sendMail({
+      from: `"Bubba Bounce Website" <${BUSINESS_EMAIL}>`,
+      to: BUSINESS_EMAIL,
+      replyTo: email,
       subject: `New Inquiry from ${name}`,
       html: `
         <div style="font-family: sans-serif; max-width: 600px; margin: 0 auto; padding: 24px; background: #f9f9f9; border-radius: 12px;">
@@ -80,9 +91,10 @@ router.post('/inquiry', async (req, res) => {
       `,
     });
 
+    logger.info({ to: BUSINESS_EMAIL }, 'Inquiry email sent');
     res.json({ success: true });
-  } catch (err) {
-    console.error('Email send error:', err);
+  } catch (err: any) {
+    logger.error({ err: err?.message }, 'Failed to send inquiry email');
     res.status(500).json({ error: 'Failed to send inquiry email' });
   }
 });

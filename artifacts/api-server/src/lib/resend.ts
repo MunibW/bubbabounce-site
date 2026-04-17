@@ -29,10 +29,13 @@ async function getCredentials() {
   if (!connectionSettings?.settings?.api_key) {
     throw new Error('Resend not connected');
   }
-  return { apiKey: connectionSettings.settings.api_key as string };
+  return {
+    apiKey: connectionSettings.settings.api_key as string,
+    fromEmail: (connectionSettings.settings.from_email as string | undefined) ?? null,
+  };
 }
 
 export async function getResendClient() {
-  const { apiKey } = await getCredentials();
-  return new Resend(apiKey);
+  const { apiKey, fromEmail } = await getCredentials();
+  return { client: new Resend(apiKey), fromEmail };
 }

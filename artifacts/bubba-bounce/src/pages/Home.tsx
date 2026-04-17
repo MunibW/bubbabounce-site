@@ -635,11 +635,6 @@ export default function Home() {
             <img src={logoImg} alt="Bubba Bounce" className="w-32 drop-shadow-sm" />
             <p className="text-white/80 font-serif font-semibold">Making childhood magical.</p>
           </div>
-          <div className="flex gap-6 text-white/80 font-medium">
-            <a href="#" className="hover:text-white transition-colors">Instagram</a>
-            <a href="#" className="hover:text-white transition-colors">Email Us</a>
-            <a href="#" className="hover:text-white transition-colors">Call Us</a>
-          </div>
           <div className="text-sm text-white/60 text-center md:text-right">
             &copy; {new Date().getFullYear()} Bubba Bounce.<br/>All rights reserved.
           </div>
