@@ -342,23 +342,49 @@ export default function Home() {
                 name: "Basic",
                 color: "bg-[#FDE8EF]",
                 textColor: "text-[#C45878]",
-                items: ["All Day Coverage", "Balloon House", "Interior Balloons", "Pickup + Drop Off"],
-                note: "Delivery & Garland not included"
+                included: [
+                  "3 Hour Coverage",
+                  "Balloon House",
+                  "Interior Balloons",
+                  "Pickup + Drop Off",
+                ],
+                excluded: [
+                  "Delivery & Balloon Garland not included",
+                  "No Attendant",
+                ],
               },
               {
                 name: "Standard",
                 color: "bg-[#DDF3EB]",
                 textColor: "text-[#3A8060]",
-                items: ["All Day Coverage", "Balloon House", "Interior Balloons", "Jumping Castle", "Pickup + Drop Off"],
-                note: "Delivery & Garland not included"
+                included: [
+                  "4 Hour Coverage",
+                  "Balloon House",
+                  "Interior Balloons",
+                  "Jumping Castle",
+                  "Attendant Included",
+                  "Pickup + Drop Off",
+                ],
+                excluded: [
+                  "Delivery & Balloon Garland not included",
+                ],
               },
               {
                 name: "Premium",
                 color: "bg-[#FFF4CC]",
                 textColor: "text-[#A07820]",
-                items: ["All Day Coverage", "Balloon House", "Interior Balloons", "Large Jumpy Castle", "Custom Text on Castle", "No Delivery Fee"],
-                note: "Garland not included"
-              }
+                included: [
+                  "5 Hour Coverage",
+                  "Balloon House",
+                  "Large Jumpy Castle",
+                  "Interior Balloons",
+                  "Text of your choice on bouncy castle",
+                  "Attendant Included",
+                  "Delivery Fee Included",
+                  "Balloon Garland Included",
+                ],
+                excluded: [],
+              },
             ].map((pkg, i) => (
               <motion.div
                 key={i}
@@ -369,15 +395,24 @@ export default function Home() {
                 className={cn("rounded-[2.5rem] p-8 h-full flex flex-col", pkg.color)}
               >
                 <h3 className={cn("text-3xl font-bold mb-6", pkg.textColor)}>{pkg.name}</h3>
-                <ul className="space-y-4 mb-8 flex-1">
-                  {pkg.items.map((item, j) => (
+                <ul className="space-y-3 mb-4 flex-1">
+                  {pkg.included.map((item, j) => (
                     <li key={j} className="flex items-start gap-3">
-                      <Star className={cn("w-5 h-5 shrink-0 mt-0.5", pkg.textColor)} />
-                      <span className="font-medium text-foreground/80">{item}</span>
+                      <Star className={cn("w-4 h-4 shrink-0 mt-0.5", pkg.textColor)} />
+                      <span className="font-medium text-foreground/80 text-sm">{item}</span>
                     </li>
                   ))}
                 </ul>
-                <p className="text-sm opacity-70 font-medium">{pkg.note}</p>
+                {pkg.excluded.length > 0 && (
+                  <ul className="space-y-2 mt-2 border-t border-black/10 pt-4">
+                    {pkg.excluded.map((item, j) => (
+                      <li key={j} className="flex items-start gap-3">
+                        <span className="text-foreground/40 font-bold text-sm shrink-0 mt-0.5">✕</span>
+                        <span className="text-sm text-foreground/50 font-medium">{item}</span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
               </motion.div>
             ))}
           </div>
